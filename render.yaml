@@ -1,0 +1,13 @@
+# Despliegue en Render: New > Blueprint y elige este repositorio.
+# Render pide RENOS_CLAVE_HOST al crearlo: es la clave para abrir /host.
+services:
+  - type: web
+    name: carrera-de-renos
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node servidor.js
+    healthCheckPath: /
+    envVars:
+      - key: RENOS_CLAVE_HOST
+        sync: false

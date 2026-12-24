@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -11,8 +12,16 @@ import { direcciones, esEstePC, ipsPropias } from './red.js';
 const RAIZ = fileURLToPath(new URL('.', import.meta.url));
 const PUBLICO = join(RAIZ, 'publico');
 const DATOS = process.env.RENOS_DATOS ?? join(RAIZ, 'datos');
-const PUERTO = Number(process.env.RENOS_PUERTO ?? 2414);
-if (process.env.RENOS_URL && !/^https?:\/\/[^/\s]+\/*$/.test(process.env.RENOS_URL)) {
+const PUERTO = Number(process.env.RENOS_PUERTO ?? process.env.PORT ?? 2414);
+// Render da la dirección pública en RENDER_EXTERNAL_URL; RENOS_URL manda si está.
+const URL_PUBLICA = process.env.RENOS_URL ?? process.env.RENDER_EXTERNAL_URL;
+const EN_LA_NUBE = Boolean(process.env.RENDER);
+const CLAVE_HOST = process.env.RENOS_CLAVE_HOST ?? '';
+if (EN_LA_NUBE && !CLAVE_HOST) {
+  console.error('En internet hace falta RENOS_CLAVE_HOST: sin ella nadie podría manejar la carrera.');
+  process.exit(1);
+}
+if (URL_PUBLICA && !/^https?:\/\/[^/\s]+\/*$/.test(URL_PUBLICA)) {
   console.error('RENOS_URL debe ser solo la dirección pública, por ejemplo https://mi-pc.ejemplo.net');
   process.exit(1);
 }
@@ -27,9 +36,10 @@ const publicoConectado = new Map();
 const hostsConectados = new Set();
 const enviar = (res, evento, datos) => res.write(`event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`);
 
-const PUBLICA = process.env.RENOS_URL?.replace(/\/+$/, '');
+const PUBLICA = URL_PUBLICA?.replace(/\/+$/, '');
 const buscarRedes = async () => {
-  const locales = await direcciones(PUERTO);
+  // En un servidor de internet las direcciones internas no le sirven a nadie.
+  const locales = EN_LA_NUBE ? [] : await direcciones(PUERTO);
   return PUBLICA ? [{ nombre: 'Internet', url: PUBLICA, internet: true }, ...locales] : locales;
 };
 let redes = await buscarRedes();
@@ -117,11 +127,51 @@ async function leerCuerpo(req) {
 
 // El nombre de la dirección también cuenta, contra páginas ajenas que apunten a este PC.
 // Lo que llega por un túnel sale de este mismo PC, pero viene reenviado: nunca es el host.
-const esHost = (req) => {
+const esEsteEquipo = (req) => {
   if (['x-forwarded-for', 'x-forwarded-host', 'forwarded', 'cf-connecting-ip'].some((h) => req.headers[h])) return false;
   const nombre = (req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
   return esEstePC(req.socket.remoteAddress) && (nombre === 'localhost' || ipsPropias().has(nombre));
 };
+
+// -- Clave del host --------------------------------------------------------
+// Con RENOS_CLAVE_HOST, quien escriba la clave también es host, desde cualquier aparato.
+// La sesión vive en memoria: si el servidor se reinicia, se vuelve a escribir la clave.
+
+const COOKIE = 'renos_host';
+const sesionesHost = new Set();
+const resumen = (texto) => createHash('sha256').update(String(texto)).digest();
+const claveCorrecta = (texto) => CLAVE_HOST !== '' && timingSafeEqual(resumen(texto), resumen(CLAVE_HOST));
+const leerCookie = (req) => {
+  for (const parte of (req.headers.cookie ?? '').split(';')) {
+    const [nombre, ...valor] = parte.trim().split('=');
+    if (nombre === COOKIE) return valor.join('=');
+  }
+  return null;
+};
+const tieneSesion = (req) => CLAVE_HOST !== '' && sesionesHost.has(leerCookie(req));
+const esHost = (req) => esEsteEquipo(req) || tieneSesion(req);
+
+const fallos = [];
+const MAX_FALLOS = 10;
+const VENTANA_FALLOS = 10 * 60 * 1000;
+async function entrarHost(req, res) {
+  if (req.headers['x-renos'] !== '1') return json(res, 403, { error: 'Petición no permitida.' });
+  if (!CLAVE_HOST) return json(res, 404, { error: 'Este juego no usa clave de host.' });
+  const ahora = Date.now();
+  while (fallos.length && ahora - fallos[0] > VENTANA_FALLOS) fallos.shift();
+  if (fallos.length >= MAX_FALLOS) return json(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
+  const datos = await leerCuerpo(req);
+  if (!claveCorrecta(datos.clave ?? '')) {
+    fallos.push(ahora);
+    await new Promise((listo) => setTimeout(listo, 800));
+    return json(res, 401, { error: 'Esa no es la clave.' });
+  }
+  const sesion = randomBytes(24).toString('base64url');
+  sesionesHost.add(sesion);
+  const segura = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  res.setHeader('set-cookie', `${COOKIE}=${sesion}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${segura}`);
+  return json(res, 200, {});
+}
 
 async function accion(req, res, ruta) {
   if (req.headers['x-renos'] !== '1') return json(res, 403, { error: 'Petición no permitida.' });
@@ -223,12 +273,13 @@ const servidor = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://renos');
     const ruta = decodeURIComponent(url.pathname);
+    if (req.method === 'POST' && ruta === '/entrar-host') return await entrarHost(req, res);
     if (req.method === 'POST') return await accion(req, res, ruta);
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido.' });
     if (ruta === '/') return await archivo(req, res, 'jugador.html');
     if (ruta === '/eventos') return canalJugador(req, res, url.searchParams.get('clave'));
     if (ruta === '/host' || ruta.startsWith('/host/') || ruta === '/qr.svg') {
-      if (!esHost(req)) return await archivo(req, res, 'solo-host.html', 403);
+      if (!esHost(req)) return await archivo(req, res, CLAVE_HOST && ruta === '/host' ? 'entrar-host.html' : 'solo-host.html', 403);
       if (ruta === '/host/eventos') return await canalHost(req, res);
       if (ruta === '/qr.svg') return dibujarQR(res, url.searchParams.get('url'));
       return await archivo(req, res, 'host.html');
@@ -253,7 +304,7 @@ servidor.on('error', (error) => {
   process.exit(1);
 });
 servidor.listen(PUERTO, '0.0.0.0', () => {
-  console.log(`Host:      http://localhost:${PUERTO}/host`);
+  console.log(`Host:      ${EN_LA_NUBE && PUBLICA ? PUBLICA : `http://localhost:${PUERTO}`}/host${CLAVE_HOST ? '   (pide la clave fuera de este PC)' : ''}`);
   for (const r of redes) console.log(`Jugadores: ${r.url}   ${r.nombre}`);
   if (process.argv.includes('--abrir')) abrirNavegador(`http://localhost:${PUERTO}/host`);
 });

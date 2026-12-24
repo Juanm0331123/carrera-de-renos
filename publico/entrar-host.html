@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-419"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carrera de renos: host</title><link rel="icon" href="/icono.svg"><link rel="stylesheet" href="/base.css">
+<style>
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:1.25rem;padding:1.5rem;text-align:center}
+h1{font-size:2.2rem}
+p{max-width:34ch;color:var(--tenue)}
+form{display:grid;gap:.75rem;width:min(20rem,100%)}
+input{font:inherit;padding:.7rem .9rem;border-radius:.6rem;border:1px solid currentColor;background:transparent;color:inherit;text-align:center}
+.error{color:#ff8a80;min-height:1.5em;margin:0}
+a{text-decoration:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style></head>
+<body><main>
+<h1>Pantalla del host</h1>
+<p>Escribe la clave del host para manejar la carrera. Si vienes a jugar, tu reno te espera en la página de inicio.</p>
+<form id="entrar">
+  <label for="clave" class="sr-only">Clave del host</label>
+  <input id="clave" name="clave" type="password" autocomplete="current-password" placeholder="Clave del host" required autofocus>
+  <button class="boton grande" type="submit">Entrar</button>
+  <p class="error" id="error" role="alert"></p>
+</form>
+<a href="/">Ir a la carrera</a>
+</main>
+<script type="module">
+const formulario = document.getElementById('entrar');
+const error = document.getElementById('error');
+formulario.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  error.textContent = '';
+  const boton = formulario.querySelector('button');
+  boton.disabled = true;
+  try {
+    const respuesta = await fetch('/entrar-host', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-renos': '1' },
+      body: JSON.stringify({ clave: formulario.clave.value }),
+    });
+    if (respuesta.ok) return location.replace('/host');
+    const cuerpo = await respuesta.json().catch(() => ({}));
+    error.textContent = cuerpo.error ?? 'No se pudo. Intenta otra vez.';
+  } catch {
+    error.textContent = 'No hay conexión con el juego.';
+  } finally {
+    boton.disabled = false;
+  }
+});
+</script>
+</body></html>
