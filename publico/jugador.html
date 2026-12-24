@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#121c52">
+<title>Carrera de renos</title>
+<link rel="icon" href="/icono.svg">
+<link rel="preload" href="/fuentes/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/jugador.css">
+</head>
+<body data-estado="cargando">
+<canvas id="pista" aria-hidden="true"></canvas>
+
+<main id="entrada" class="entrada" hidden>
+  <h1>Carrera de renos</h1>
+  <form id="formulario" class="papel">
+    <label for="nombre">¿Cómo te llamas?</label>
+    <input id="nombre" name="nombre" maxlength="18" autocomplete="name" autocapitalize="words" enterkeyhint="go" required>
+    <button class="boton grande">Entrar a la carrera</button>
+    <p id="error" class="error" role="alert"></p>
+  </form>
+</main>
+
+<main id="juego" class="juego" hidden>
+  <header class="cabeza">
+    <strong id="yo"></strong><span id="numero"></span>
+    <button id="sonido" class="llave">Sonido</button>
+  </header>
+
+  <section id="apuestas" class="hoja papel" aria-labelledby="t-apuestas">
+    <h2 id="t-apuestas">Escoge tu reno</h2>
+    <div id="renos" class="renos" role="radiogroup" aria-labelledby="t-apuestas"></div>
+    <div id="boletas" class="boletas"><span id="l-boletas">Boletas</span><div class="opciones" role="radiogroup" aria-labelledby="l-boletas" id="cuantas"></div><strong id="cuesta"></strong></div>
+    <p id="estado" class="estado" role="status"></p>
+  </section>
+
+  <section id="carrera" class="carrera" aria-label="La carrera">
+    <div class="marcador"><div id="mi-puesto" class="mi-puesto" role="status"></div><div id="avance" aria-hidden="true"></div></div>
+    <div class="mandos">
+      <button id="camara" class="llave"></button>
+      <button id="animar" class="animar" type="button"><span>¡Dale!</span></button>
+    </div>
+  </section>
+
+  <section id="podio" class="hoja papel" aria-labelledby="t-podio">
+    <h2 id="t-podio"></h2>
+    <p id="mi-premio" class="mi-premio"></p>
+    <p id="resumen"></p>
+    <ol id="jornada" class="jornada" aria-label="Tabla de la jornada"></ol>
+    <p class="estado">El host abre la siguiente carrera.</p>
+  </section>
+</main>
+
+<p id="aviso" class="corte" role="alert" hidden></p>
+<p id="corte" class="corte" role="status" hidden>Se perdió la conexión. Reintentando…</p>
+<script type="module" src="/jugador.js"></script>
+</body>
+</html>
