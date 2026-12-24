@@ -1,0 +1,16 @@
+{
+  "name": "carrera-de-renos",
+  "version": "1.0.0",
+  "description": "Carrera de renos en 3D para jugar en la red de la casa o la oficina: escoge el tuyo, anímalo y que gane la suerte",
+  "author": "Juan Miguel León Gómez",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node servidor.js --abrir",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,22 @@
+# Partida en curso: guarda los nombres de quienes juegan
+datos/
+
+# Ajustes de red de cada PC
+red.local.sh
+
+# Node
+node_modules/
+npm-debug.log*
+*.log
+
+# Secretos
+.env
+.env.*
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
