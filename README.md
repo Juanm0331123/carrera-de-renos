@@ -82,13 +82,26 @@ Sirve cuando alguien está en otra casa. Hace falta una dirección pública que 
    $env:RENOS_URL="https://mi-pc.mi-red.ts.net"; npm start    # Windows, en PowerShell
    ```
 
+### Opción 3: en un servidor de internet (Render)
+
+Sirve cuando la reunión es en otra casa y no quieres depender de su red ni de tu computador. El juego queda en una dirección fija y el host entra a `/host` desde cualquier aparato con una clave.
+
+1. Sube el proyecto a un repositorio de GitHub (un fork sirve).
+2. En [Render](https://render.com), **New → Blueprint** y elige el repositorio. Usa `render.yaml`.
+3. Render pide `RENOS_CLAVE_HOST`: escribe la clave del host. Sin ella el servidor no arranca.
+4. Abre `https://<tu-servicio>.onrender.com/host`, escribe la clave y pon esa pantalla en el TV. El QR ya muestra la dirección pública.
+
+En el plan gratis el servicio se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar: ábrelo un rato antes de jugar. Si se reinicia, la jornada empieza de nuevo y hay que volver a escribir la clave.
+
+`RENOS_CLAVE_HOST` también funciona en la casa: con ella, cualquier aparato de la red puede abrir `/host` escribiendo la clave.
+
 También se puede redirigir el puerto TCP 2414 desde el router hacia el computador del host. Esa conexión va sin cifrar, y algunos proveedores de internet no la permiten.
 
 Los túneles rápidos de Cloudflare (`trycloudflare.com`) no sirven aquí: [no admiten la conexión en vivo](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) (SSE) que usa el juego.
 
 ### Seguridad
 
-- La pantalla del host solo funciona en el computador del host, también si hay un túnel.
+- La pantalla del host solo funciona en el computador del host, también si hay un túnel, salvo para quien escriba `RENOS_CLAVE_HOST` si está puesta.
 - Cualquiera que tenga el enlace puede entrar a jugar. Compártelo solo con tu grupo.
 - No configures el túnel para que cambie el encabezado `Host` a `localhost`.
 - Abre el puerto solo a tu red, no a todo internet, si van a jugar en la misma casa.
@@ -152,7 +165,8 @@ Para volver a probar con todo el detalle, borra los datos del sitio en el navega
 
 | Variable | Para qué | Si no se pone |
 |---|---|---|
-| `RENOS_URL` | Dirección pública que se muestra en el QR | Solo las direcciones de la red local |
+| `RENOS_URL` | Dirección pública que se muestra en el QR | En Render, `RENDER_EXTERNAL_URL`; si no, solo las direcciones de la red local |
+| `RENOS_CLAVE_HOST` | Clave para abrir `/host` desde otro aparato o desde internet | Solo el computador del host abre `/host`; en Render es obligatoria |
 | `RENOS_PUERTO` | Puerto del servidor | `2414` |
 | `RENOS_DATOS` | Carpeta de la jornada, con `npm start` | `datos/` |
 
@@ -177,7 +191,9 @@ Si tu computador necesita pasos propios de red, ponlos en `red.local.sh`: `inici
 | `publico/3d/` | Pista, renos, pueblo, cielo, nieve y cámaras |
 | `publico/sonido.js`, `publico/voz/` | Efectos y música generados en el navegador; voz del narrador |
 | `herramientas/tres.js` | Lista de piezas para volver a armar `publico/3d/tres.js` |
-| `pruebas/` | Pruebas del sorteo, los pagos y la red |
+| `publico/entrar-host.html` | Pantalla de la clave del host |
+| `render.yaml` | Despliegue en Render |
+| `pruebas/` | Pruebas del sorteo, los pagos, la red y la clave del host |
 
 Todas las pantallas reciben tres datos: semilla, orden de llegada y duración. Con eso dibujan la misma carrera sin enviar posiciones por la red.
 

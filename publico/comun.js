@@ -24,7 +24,7 @@ export async function pedir(ruta, datos = {}) {
   try {
     respuesta = await fetch(ruta, { method: 'POST', headers: { 'content-type': 'application/json', 'x-renos': '1' }, body: JSON.stringify(datos) });
   } catch {
-    throw new Error('No hay conexión con el PC del juego. Revisa que sigas en la misma red.');
+    throw new Error('No hay conexión con el juego. Revisa tu internet o que sigas en la misma red.');
   }
   const cuerpo = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) throw Object.assign(new Error(cuerpo.error ?? 'No se pudo. Intenta otra vez.'), { codigo: respuesta.status });
