@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrera de renos: host</title>
+<link rel="icon" href="/icono.svg">
+<link rel="preload" href="/fuentes/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/host.css">
+</head>
+<body data-estado="cargando">
+<canvas id="pista" aria-hidden="true"></canvas>
+<header class="cabeza">
+  <h1>Carrera de renos</h1>
+  <p id="numero"></p>
+  <nav class="ajustes" aria-label="Ajustes">
+    <button class="llave" data-ajuste="efectos">Efectos</button>
+    <button class="llave" data-ajuste="voz">Narrador</button>
+    <button class="llave" data-ajuste="musica">Música</button>
+    <button class="llave suelta" id="pantalla">Pantalla completa</button>
+    <button class="llave suelta" id="reiniciar">Reiniciar todo</button>
+  </nav>
+</header>
+
+<main id="apuestas" class="apuestas" hidden>
+  <div class="columna">
+    <section class="papel invita" aria-labelledby="t-invita">
+      <h2 id="t-invita">Entra a jugar</h2>
+      <img id="qr" alt="Código QR para entrar al juego">
+      <p class="direccion" id="direccion"></p>
+      <div class="redes" id="redes" role="group" aria-label="Red por la que entran"></div>
+      <button class="copiar" id="copiar" type="button">Copiar enlaces para el chat</button>
+      <p class="ayuda" id="ayuda-red"></p>
+    </section>
+    <section class="papel reglas" aria-label="Cómo se corre">
+      <div class="campo"><span id="l-cuantos">Renos</span><div class="opciones" role="radiogroup" aria-labelledby="l-cuantos" id="cuantos"></div></div>
+      <div class="campo"><span id="l-duracion">Duración</span><div class="opciones" role="radiogroup" aria-labelledby="l-duracion" id="duracion"></div></div>
+      <div class="campo"><label for="valor">Valor de la boleta</label><input id="valor" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Sin dinero"></div>
+    </section>
+  </div>
+
+  <ul id="renos" class="renos" aria-label="Quién va con cada reno"></ul>
+
+  <section class="papel caja" aria-labelledby="t-gente">
+    <h2 id="t-gente"></h2>
+    <ul id="gente" class="gente"></ul>
+    <dl id="cuentas" class="cuentas"><div><dt>Boletas pagadas</dt><dd id="c-boletas"></dd></div><div><dt>Falta por cobrar</dt><dd id="c-falta"></dd></div><div class="pozo"><dt>Pozo</dt><dd id="c-pozo"></dd></div></dl>
+    <button id="correr" class="boton grande"></button>
+  </section>
+</main>
+
+<main id="carrera" class="carrera" hidden>
+  <ol id="posiciones" class="posiciones" aria-label="Posiciones"></ol>
+  <p id="pozo-tele" class="pozo-tele"></p>
+  <div id="cartel" class="cartel"></div>
+  <footer class="abajo">
+    <p id="subtitulo" class="subtitulo" role="status"></p>
+    <div id="avance" aria-hidden="true"></div>
+  </footer>
+</main>
+
+<main id="podio" class="podio" hidden>
+  <h2 id="t-podio" class="t-podio"></h2>
+  <section class="papel llegada" aria-labelledby="t-llegada"><h3 id="t-llegada">Llegada</h3><ol id="llegada"></ol></section>
+  <div class="columna derecha">
+    <section class="papel ganadores" aria-labelledby="t-ganadores"><h3 id="t-ganadores"></h3><p id="porque"></p><ul id="ganadores"></ul></section>
+    <section class="papel jornada" aria-labelledby="t-jornada"><h3 id="t-jornada">Tabla de la jornada</h3><ol id="jornada"></ol></section>
+  </div>
+  <button id="otra" class="boton grande">Otra carrera</button>
+</main>
+
+<button id="cancelar" class="llave suelta cancelar" hidden>Cancelar la carrera</button>
+<dialog id="dialogo"><form method="dialog" id="dialogo-cuerpo"></form></dialog>
+<p id="banda" class="corte" role="alert" hidden></p>
+<p id="corte" class="corte" role="status" hidden>Se perdió la conexión con el juego. Reintentando…</p>
+<script type="module" src="/host.js"></script>
+</body>
+</html>
